@@ -169,14 +169,14 @@ public class NoteEntryTool implements Tool {
 		if(duration.getType() == DurationType.WHOLE) {
 			startX -= 5;
 		}
-		gc.drawText(FetaFont.getNoteHead(duration), startX, startY - (scaleNumber * 8) - 71, true);
+		gc.drawText(FetaFont.getNoteHead(duration), startX, startY - (scaleNumber * 8) + 31, true);
 	}
 	
 	private void drawRest(GC gc, int startX, int startY, int scaleNumber, Duration duration) {
 		if(duration.getType() == DurationType.WHOLE) {
-			gc.drawText(FetaFont.getRest(duration), startX, startY - 134, true);
+			gc.drawText(FetaFont.getRest(duration), startX, startY - 32, true);
 		} else {
-			gc.drawText(FetaFont.getRest(duration), startX, startY - 119, true);
+			gc.drawText(FetaFont.getRest(duration), startX, startY - 17, true);
 		}
 	}
 	

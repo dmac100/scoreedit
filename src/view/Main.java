@@ -10,6 +10,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.List;
@@ -77,12 +78,11 @@ public class Main {
 	public Main(Shell shell) {
 		this.shell = shell;
 		
-		Display.getCurrent().loadFont(createFont().getAbsolutePath());
-		
 		shell.setLayout(new GridLayoutBuilder().numColumns(1).verticalSpacing(1).marginHeight(0).build());
 		
 		ToolBar toolbar = new ToolBar(shell, SWT.FLAT | SWT.BORDER);
 		toolbar.setLayoutData(new GridDataBuilder().fillHorizontal().build());
+		styleToolbar(toolbar);
 		
 		composite = new Composite(shell, SWT.DOUBLE_BUFFERED | SWT.BORDER);
 		composite.setLayoutData(new GridDataBuilder().fillHorizontal().fillVertical().build());
@@ -457,9 +457,9 @@ public class Main {
 		}
 		
 		if(clef == Clef.TREBLE) {
-			canvas.drawText(FetaFont.TREBLECLEF, startX + 20, startY - 102, false);
+			canvas.drawText(FetaFont.TREBLECLEF, startX + 20, startY, false);
 		} else if(clef == Clef.BASS) {
-			canvas.drawText(FetaFont.BASSCLEF, startX + 20, startY - 135, false);
+			canvas.drawText(FetaFont.BASSCLEF, startX + 20, startY - 33, false);
 		}
 	}
 	
@@ -488,7 +488,14 @@ public class Main {
 	}
 
 	public static void main(String[] args) {
+		File fontFile = createFont();
+		boolean fontLoaded = loadFontWithFontConfig(fontFile);
+		
 		Display display = new Display();
+		
+		if(!fontLoaded) {
+			display.loadFont(fontFile.getAbsolutePath());
+		}
 		
 		Shell shell = new Shell(display, SWT.SHELL_TRIM);
 		
@@ -507,5 +514,62 @@ public class Main {
 		}
 		
 		display.dispose();
+	}
+	
+	/**
+	 * Gives the toolbar a light background. On GTK a CSS provider is used, because
+	 * plain setBackground() is ignored by themes that paint the toolbar with a
+	 * background image.
+	 */
+	private static void styleToolbar(ToolBar toolbar) {
+		if(!"gtk".equals(SWT.getPlatform())) {
+			toolbar.setBackground(Display.getCurrent().getSystemColor(SWT.COLOR_WHITE));
+			return;
+		}
+		try {
+			Class<?> os = Class.forName("org.eclipse.swt.internal.gtk.OS");
+			
+			long screen = (Long) os.getMethod("gdk_screen_get_default").invoke(null);
+			long provider = (Long) os.getMethod("gtk_css_provider_new").invoke(null);
+			
+			byte[] css = (
+				"toolbar { background-image: none; background-color: #ffffff; border: none; }" +
+				"toolbar * { background-image: none; }" +
+				"toolbar *:hover { background-color: #f2f2f2; }" +
+				"toolbar *:checked { background-color: #dcdcdc; }"
+			).getBytes(StandardCharsets.UTF_8);
+			
+			os.getMethod("gtk_css_provider_load_from_data", long.class, byte[].class, long.class, long[].class)
+					.invoke(null, provider, css, (long) css.length, null);
+			
+			int priority = (Integer) os.getField("GTK_STYLE_PROVIDER_PRIORITY_APPLICATION").get(null);
+			os.getMethod("gtk_style_context_add_provider_for_screen", long.class, long.class, int.class)
+					.invoke(null, screen, provider, priority);
+		} catch(Exception e) {
+			toolbar.setBackground(Display.getCurrent().getSystemColor(SWT.COLOR_WHITE));
+		}
+	}
+	
+	/**
+	 * Loads the music font into fontconfig before the Display is created.
+	 * On GTK, Pango's font map is created while the Display is initialized, so
+	 * fonts loaded with Display.loadFont() afterwards are never seen by Pango.
+	 */
+	private static boolean loadFontWithFontConfig(File fontFile) {
+		if(!"gtk".equals(SWT.getPlatform())) {
+			return false;
+		}
+		try {
+			Class<?> os = Class.forName("org.eclipse.swt.internal.gtk.OS");
+			Class<?> converter = Class.forName("org.eclipse.swt.internal.Converter");
+			
+			byte[] path = (byte[]) converter.getMethod("wcsToMbcs", String.class, boolean.class)
+					.invoke(null, fontFile.getAbsolutePath(), true);
+			
+			return (Boolean) os.getMethod("FcConfigAppFontAddFile", long.class, byte[].class)
+					.invoke(null, 0L, path);
+		} catch(Exception e) {
+			return false;
+		}
 	}
 }

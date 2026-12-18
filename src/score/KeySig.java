@@ -72,7 +72,7 @@ public class KeySig {
 			if(previousMeasureOnLine == null || !previousMeasureOnLine.getKeySig().equals(this)) {
 				String text = (fifths > 0) ? FetaFont.SHARP : FetaFont.FLAT;
 				for(Pitch pitch:this.getPitches()) {
-					canvas.drawText(text, x, startY - (pitch.getScaleNumber() * 8) + 113 + clef.getOffset() + extraClefOffset, false);
+					canvas.drawText(text, x, startY - (pitch.getScaleNumber() * 8) + 215 + clef.getOffset() + extraClefOffset, false);
 					x += 20;
 				}
 			}

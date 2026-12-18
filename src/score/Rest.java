@@ -34,9 +34,9 @@ public class Rest implements VoiceItem, Selectable {
 	@Override
 	public void draw(ScoreCanvas canvas, int startX, int startY, MeasureAccidentals measureAccidentals) {
 		if(duration.getType() == DurationType.WHOLE) {
-			canvas.drawText(FetaFont.getRest(duration), startX, startY - 134, selected);
+			canvas.drawText(FetaFont.getRest(duration), startX, startY - 32, selected);
 		} else {
-			canvas.drawText(FetaFont.getRest(duration), startX, startY - 119, selected);
+			canvas.drawText(FetaFont.getRest(duration), startX, startY - 17, selected);
 		}
 		
 		canvas.setSelectableBounds(this, startX, startY, 20, 8*8);
@@ -46,7 +46,7 @@ public class Rest implements VoiceItem, Selectable {
 	
 	private void drawDots(ScoreCanvas canvas, int startX, int startY) {
 		for(int x = 0; x < duration.getDots(); x++) {
-			canvas.drawText(FetaFont.DOT, startX + 30 + (x * 10), startY - 119, selected);
+			canvas.drawText(FetaFont.DOT, startX + 30 + (x * 10), startY - 17, selected);
 		}
 	}
 	

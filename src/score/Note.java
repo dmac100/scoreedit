@@ -37,10 +37,10 @@ public class Note implements Selectable {
 	
 	private void drawNoteHead(ScoreCanvas canvas, int startX, int startY, int scaleNumber) {
 		if(duration.getType() == DurationType.WHOLE) {
-			canvas.drawText(FetaFont.getNoteHead(duration), startX - 5, startY - (scaleNumber * 8) - 71, selected);
+			canvas.drawText(FetaFont.getNoteHead(duration), startX - 5, startY - (scaleNumber * 8) + 31, selected);
 			canvas.setSelectableBounds(this, startX - 7, startY - (scaleNumber * 8) + 8*8+8, 34, 16);
 		} else {
-			canvas.drawText(FetaFont.getNoteHead(duration), startX, startY - (scaleNumber * 8) - 71, selected);
+			canvas.drawText(FetaFont.getNoteHead(duration), startX, startY - (scaleNumber * 8) + 31, selected);
 			canvas.setSelectableBounds(this, startX - 2, startY - (scaleNumber * 8) + 8*8+8, 24, 16);
 		}
 		
@@ -55,7 +55,7 @@ public class Note implements Selectable {
 			canvas.drawText(
 				FetaFont.DOT,
 				startX + 25 + (x * 10),
-				startY - ((scaleNumber + ((Math.abs(scaleNumber + 1)) % 2)) * 8) - 63,
+				startY - ((scaleNumber + ((Math.abs(scaleNumber + 1)) % 2)) * 8) + 39,
 				selected
 			);
 		}

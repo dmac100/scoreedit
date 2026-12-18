@@ -122,7 +122,7 @@ public class Chord implements VoiceItem {
 		for(List<Note> notes:accidentalLayout) {
 			for(Note note:notes) {
 				int scaleNumber = note.getScaleNumber() - clef.getLowScaleNumber();
-				canvas.drawText(FetaFont.getAccidental(note.getSharps()), x - ACCIDENTAL_SPACING, startY - (scaleNumber * 8) - 71, false);
+				canvas.drawText(FetaFont.getAccidental(note.getSharps()), x - ACCIDENTAL_SPACING, startY - (scaleNumber * 8) + 31, false);
 			}
 			x -= ACCIDENTAL_SPACING;
 		}
@@ -253,7 +253,7 @@ public class Chord implements VoiceItem {
 		}
 		
 		canvas.drawLine(3, SWT.CAP_ROUND, stem.getStartX(), stem.getStartY(), stem.getStartX(), stem.getEndY());
-		canvas.drawText(FetaFont.getFlags(duration, stem.getDirection()), stem.getStartX(), stem.getEndY() - 150, false);
+		canvas.drawText(FetaFont.getFlags(duration, stem.getDirection()), stem.getStartX(), stem.getEndY() - 48, false);
 	}
 
 	/**

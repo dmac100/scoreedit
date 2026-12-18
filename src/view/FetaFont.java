@@ -5,6 +5,10 @@ import score.Stem.StemDirection;
 
 /**
  * Stores the unicode characters that represent each musical item within the feta font.
+ * 
+ * Vertical glyph offsets in the score classes are relative to the top of the drawn text box,
+ * as used by GC.drawText. mscore.ttf has an ascent of 57 pixels at size 46, so a glyph drawn
+ * at y has its baseline at y + 57 and its ink roughly 49 pixels below y.
  */
 public class FetaFont {
 	public static final String TREBLECLEF = "\uE050";

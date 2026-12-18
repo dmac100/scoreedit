@@ -59,7 +59,7 @@ public class ItemLayout {
 		
 		// Add items and spacers to spacedItems to line up items at same time offset.
 		itemsAtCount.forEach((count, voiceAndItems) -> {
-			int center = max(map(voiceAndItems, voiceAndItem -> {
+			int center = max((List<Integer>) map(voiceAndItems, voiceAndItem -> {
 				int voiceWidth = voiceWidths.get(voiceAndItem.voice);
 				int itemCenter = voiceAndItem.alignmentBox.getCenter();
 				

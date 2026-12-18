@@ -48,7 +48,7 @@ public class ScoreCanvas {
 	}
 
 	public void drawLine(int lineWidth, int capStyle, int x1, int y1, int x2, int y2) {
-		gc.setBackground(Display.getCurrent().getSystemColor(SWT.COLOR_BLACK));
+		gc.setForeground(Display.getCurrent().getSystemColor(SWT.COLOR_BLACK));
 		gc.setLineCap(capStyle);
 		gc.setLineWidth(lineWidth);
 		gc.drawLine(x1, y1, x2, y2);
