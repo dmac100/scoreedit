@@ -14,11 +14,21 @@ import org.eclipse.swt.widgets.Display;
  * allow panning and zooming of the canvas.
  */
 public class PanAndZoomHandler {
+	/** The margin, in score units, between the page edge and the initial view offset. */
+	public static final float PAGE_MARGIN = 100;
+
 	private Control control;
 	
 	private float scale = 0.5f;
-	private float tx = 100;
-	private float ty = 100;
+	private float tx = PAGE_MARGIN;
+	private float ty = PAGE_MARGIN;
+
+	private float contentWidth;
+	private float contentHeight;
+	private int viewportWidth;
+	private int viewportHeight;
+
+	private Runnable viewChangedListener;
 	
 	public PanAndZoomHandler(Control control) {
 		this.control = control;
@@ -36,13 +46,15 @@ public class PanAndZoomHandler {
 					ty = (scale * ty - y) / scale + y / newScale;
 					
 					scale = newScale;
-				} else if((event.stateMask & SWT.SHIFT) > 0) {
-					tx += (20 * event.count) / scale;
-				} else {
-					ty += (20 * event.count) / scale;
+					clampPan();
 				}
-				
+				// Without Ctrl, plain wheel scrolling is left to the native
+				// scrollbar, whose selection listener pans by the same amount
+				// the scrollbar moved. Adjusting here as well would apply the
+				// wheel delta twice, by an amount that depends on event order.
+
 				control.redraw();
+				notifyViewChanged();
 			}
 		});
 		
@@ -58,11 +70,13 @@ public class PanAndZoomHandler {
 				if(mouseDown) {
 					tx += (event.x - prevX) / scale;
 					ty += (event.y - prevY) / scale;
-					
+					clampPan();
+
 					prevX = event.x;
 					prevY = event.y;
 					
 					control.redraw();
+					notifyViewChanged();
 				}
 			}
 
@@ -96,5 +110,75 @@ public class PanAndZoomHandler {
 		transform.scale(scale, scale);
 		transform.translate(tx, ty);
 		return transform;
+	}
+
+	public float getScale() {
+		return scale;
+	}
+
+	public float getTx() {
+		return tx;
+	}
+
+	public float getTy() {
+		return ty;
+	}
+
+	/**
+	 * Sets the pan translation, in score units, for example from a scrollbar.
+	 */
+	public void setPan(float newTx, float newTy) {
+		tx = newTx;
+		ty = newTy;
+		clampPan();
+		control.redraw();
+		notifyViewChanged();
+	}
+
+	/**
+	 * Sets the size of the content being viewed, in score units, and the
+	 * viewport size in pixels, and clamps the pan to the visible range.
+	 */
+	public void setContentSize(float contentWidth, float contentHeight, int viewportWidth, int viewportHeight) {
+		this.contentWidth = contentWidth;
+		this.contentHeight = contentHeight;
+		this.viewportWidth = viewportWidth;
+		this.viewportHeight = viewportHeight;
+		clampPan();
+	}
+
+	/**
+	 * Clamps the pan so the page cannot be scrolled past its edges: the
+	 * translation never exceeds the top/left margin (no blank gap above or
+	 * left of the page), and never goes so far that the page's far edge
+	 * leaves the viewport. When the content fits, the pan is exactly the margin.
+	 */
+	private void clampPan() {
+		if(contentWidth <= 0 || contentHeight <= 0 || viewportWidth <= 0 || viewportHeight <= 0) {
+			return;
+		}
+
+		tx = clampPan(tx, scale, contentWidth, viewportWidth);
+		ty = clampPan(ty, scale, contentHeight, viewportHeight);
+	}
+
+	static float clampPan(float translation, float scale, float contentSize, int viewportSize) {
+		float maxSelection = Math.max(0, scale * (contentSize + PAGE_MARGIN) - viewportSize);
+		float minTranslation = PAGE_MARGIN - maxSelection / scale;
+		return Math.max(minTranslation, Math.min(PAGE_MARGIN, translation));
+	}
+
+	/**
+	 * Registers a listener that is run whenever the pan or zoom changes, for
+	 * example to keep scrollbars in sync.
+	 */
+	public void setViewChangedListener(Runnable listener) {
+		viewChangedListener = listener;
+	}
+
+	private void notifyViewChanged() {
+		if(viewChangedListener != null) {
+			viewChangedListener.run();
+		}
 	}
 }

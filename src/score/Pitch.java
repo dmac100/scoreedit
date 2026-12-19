@@ -133,7 +133,7 @@ public class Pitch {
 	}
 	
 	public String toString() {
-		return String.valueOf(name) + octave + repeat("#", sharps) + repeat("b", -sharps);
+		return String.valueOf(name) + octave + repeat("♯", sharps) + repeat("♭", -sharps);
 	}
 	
 	public boolean equals(Object other) {

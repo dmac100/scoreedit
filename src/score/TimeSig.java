@@ -32,6 +32,26 @@ public class TimeSig {
 		return lowerCount;
 	}
 
+	/**
+	 * Returns the length of this time signature in duration counts.
+	 */
+	public int getDurationCount() {
+		return Duration.WHOLEDURATIONCOUNT / lowerCount * upperCount;
+	}
+
+	/**
+	 * Returns the length of a beat in duration counts, for beaming. In simple
+	 * meters this is one beat unit; in compound meters (6/8, 9/8, 12/8 and
+	 * the like) it is a dotted beat the length of three beat units, so eighth
+	 * notes beam in groups that show the meter.
+	 */
+	public int getBeamDurationCount() {
+		int beatDuration = Duration.WHOLEDURATIONCOUNT / lowerCount;
+		boolean compound = (upperCount == 3 && lowerCount == 8) || (upperCount > 3 && upperCount % 3 == 0);
+
+		return compound ? beatDuration * 3 : beatDuration;
+	}
+
 	public boolean isCommonTime() {
 		return (upperCount == 4 && lowerCount == 4);
 	}

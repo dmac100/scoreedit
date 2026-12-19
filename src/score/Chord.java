@@ -42,6 +42,11 @@ public class Chord implements VoiceItem {
 	}
 
 	public Chord(Element parent, List<Beam> beams) {
+		this(parent, beams, Clef.TREBLE);
+	}
+
+	public Chord(Element parent, List<Beam> beams, Clef clef) {
+		this.clef = clef;
 		duration = new Duration(parent.getChild("duration"));
 		notes = new ArrayList<>();
 		for(Element noteElement:parent.getChildren("note")) {
@@ -57,6 +62,10 @@ public class Chord implements VoiceItem {
 			}
 			this.beam = beams.get(index);
 		}
+	}
+
+	public Clef getClef() {
+		return clef;
 	}
 
 	public void setClef(Clef clef) {

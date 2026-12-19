@@ -1,7 +1,5 @@
 package view.tool;
 
-import static util.CollectionUtil.flatMap;
-
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
@@ -34,6 +32,7 @@ public class NoteEntryTool implements Tool {
 	private final Composite composite;
 	private final Model model;
 	private final ScoreCanvas scoreCanvas;
+	private final Runnable beforeChange;
 	
 	private int mx;
 	private int my;
@@ -43,10 +42,11 @@ public class NoteEntryTool implements Tool {
 	private VoiceItem item = null;
 	private Clef clef = null;
 
-	public NoteEntryTool(Composite composite, Model model, ScoreCanvas scoreCanvas) {
+	public NoteEntryTool(Composite composite, Model model, ScoreCanvas scoreCanvas, Runnable beforeChange) {
 		this.composite = composite;
 		this.model = model;
 		this.scoreCanvas = scoreCanvas;
+		this.beforeChange = beforeChange;
 	}
 
 	@Override
@@ -56,10 +56,16 @@ public class NoteEntryTool implements Tool {
 		}
 		
 		if(measure != null && pitch != null && item != null && clef != null) {
-			Voice voice = measure.getVoices(clef).get(0);
+			Voice voice = model.getVoiceForClef(measure, clef);
 			int startTime = measure.getStartTime(item);
+
+			// Entering a note makes its voice the current one, so that further
+			// notes clicked on this staff go into the same voice.
+			model.setCurrentVoiceNumber(measure.getVoices().indexOf(voice) + 1);
 			Duration duration = model.getDuration();
 			
+			beforeChange.run();
+
 			if(model.getRest()) {
 				Rest item = new Rest(duration);
 				voice.insertItem(item, startTime);
@@ -124,7 +130,8 @@ public class NoteEntryTool implements Tool {
 		if(measure != null) {
 			Rectangle measureRectangle = measureBounds.get(measure);
 			Clef clef = (my < measureRectangle.y + 8*8 + ScoreCanvas.STAFF_SPACING / 2) ? Clef.TREBLE : Clef.BASS;
-			Map<VoiceItem, Rectangle> measureItems = filterKeys(itemBounds, flatMap(measure.getVoices(clef), Voice::getItems));
+			Voice voice = model.getVoiceForClef(measure, clef);
+			Map<VoiceItem, Rectangle> measureItems = filterKeys(itemBounds, voice.getItems());
 			
 			VoiceItem item = getClosestKey(measureItems, mx, my);
 			

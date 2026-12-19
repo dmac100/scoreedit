@@ -60,6 +60,10 @@ public class Rest implements VoiceItem, Selectable {
 		return duration.getDurationCount();
 	}
 	
+	public Duration getDuration() {
+		return duration;
+	}
+
 	public void setDuration(Duration duration) {
 		this.duration = duration;
 	}

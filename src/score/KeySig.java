@@ -53,15 +53,11 @@ public class KeySig {
 	}
 	
 	public int getWidth(Measure previousMeasureOnLine, Measure previousMeasure) {
-		if(previousMeasureOnLine == null || !previousMeasureOnLine.getKeySig().equals(this)) {
-			if(fifths > 0) {
-				return Math.abs(fifths) * 20 + 30;
-			} else {
-				return 0;
-			}
-		} else {
+		if(fifths == 0 || (previousMeasureOnLine != null && previousMeasureOnLine.getKeySig().equals(this))) {
 			return 0;
 		}
+
+		return Math.abs(fifths) * 20 + 30;
 	}
 	
 	public void draw(ScoreCanvas canvas, int startX, int startY, Measure previousMeasureOnLine, Measure previousMeasure) {

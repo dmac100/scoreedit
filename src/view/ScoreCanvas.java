@@ -27,6 +27,7 @@ public class ScoreCanvas {
 	public static final int ACCIDENTAL_SPACING = 25;
 	
 	private GC gc;
+	private boolean faded;
 	
 	private final Map<Measure, Rectangle> measureBounds = new HashMap<>();
 	private final Map<VoiceItem, Rectangle> itemBounds = new HashMap<>();
@@ -34,24 +35,50 @@ public class ScoreCanvas {
 
 	public void reset(GC gc) {
 		this.gc = gc;
+		faded = false;
 		itemBounds.clear();
 		measureBounds.clear();
 		selectableBounds.clear();
 	}
 
-	public void drawText(String text, int x, int y, boolean selected) {
+	/**
+	 * Sets whether items are drawn faded, for the voices that are not being
+	 * edited. Selected items are still drawn blue.
+	 */
+	public void setFaded(boolean faded) {
+		this.faded = faded;
+	}
+
+	public boolean isFaded() {
+		return faded;
+	}
+
+	private int getForegroundColor(boolean selected) {
 		if(selected) {
-			gc.setForeground(Display.getCurrent().getSystemColor(SWT.COLOR_BLUE));
+			return SWT.COLOR_BLUE;
+		} else if(faded) {
+			return SWT.COLOR_GRAY;
+		} else {
+			return SWT.COLOR_BLACK;
 		}
+	}
+
+	public void drawText(String text, int x, int y, boolean selected) {
+		gc.setForeground(Display.getCurrent().getSystemColor(getForegroundColor(selected)));
 		gc.drawText(text, x, y, true);
 		gc.setForeground(Display.getCurrent().getSystemColor(SWT.COLOR_BLACK));
 	}
 
 	public void drawLine(int lineWidth, int capStyle, int x1, int y1, int x2, int y2) {
-		gc.setForeground(Display.getCurrent().getSystemColor(SWT.COLOR_BLACK));
+		drawLine(lineWidth, capStyle, x1, y1, x2, y2, false);
+	}
+
+	public void drawLine(int lineWidth, int capStyle, int x1, int y1, int x2, int y2, boolean selected) {
+		gc.setForeground(Display.getCurrent().getSystemColor(getForegroundColor(selected)));
 		gc.setLineCap(capStyle);
 		gc.setLineWidth(lineWidth);
 		gc.drawLine(x1, y1, x2, y2);
+		gc.setForeground(Display.getCurrent().getSystemColor(SWT.COLOR_BLACK));
 	}
 
 	public void fillRectangle(int x, int y, int width, int height) {

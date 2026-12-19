@@ -68,6 +68,13 @@ public class MeasureLayout {
 		if(row.measures.isEmpty()) {
 			rows.remove(rows.size() - 1);
 		}
+
+		// The last row is not stretched across the page: a piece may finish
+		// part-way across its final system at the measures' natural widths,
+		// which looks better than spacing a few measures far apart.
+		if(!rows.isEmpty()) {
+			rows.get(rows.size() - 1).extraWidth = 0;
+		}
 	}
 	
 	public List<Row> getRows() {

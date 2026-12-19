@@ -26,16 +26,16 @@ public class PitchTest {
 		
 		String[] pitches = {
 			"C4",
-			"C4#",
+			"C4♯",
 			"D4",
-			"D4#",
+			"D4♯",
 			"E4",
 			"F4",
-			"F4#",
+			"F4♯",
 			"G4",
-			"G4#",
+			"G4♯",
 			"A4",
-			"A4#",
+			"A4♯",
 			"B4",
 			"C5",
 		};
@@ -53,16 +53,16 @@ public class PitchTest {
 		String[] pitches = {
 			"C5",
 			"B4",
-			"B4b",
+			"B4♭",
 			"A4",
-			"A4b",
+			"A4♭",
 			"G4",
-			"G4b",
+			"G4♭",
 			"F4",
 			"E4",
-			"E4b",
+			"E4♭",
 			"D4",
-			"D4b",
+			"D4♭",
 			"C4"
 		};
 		

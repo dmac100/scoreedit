@@ -29,10 +29,12 @@ import score.Duration.DurationType;
 public class Voice {
 	private Clef clef;
 	private List<VoiceItem> items;
+	private boolean active = true;
 
 	public Voice(Clef clef, List<VoiceItem> items) {
 		this.clef = clef;
 		this.items = new ArrayList<>(items);
+		items.forEach(this::applyClef);
 	}
 
 	public Voice(Element parent) {
@@ -44,13 +46,36 @@ public class Voice {
 			if(child.getName().equals("rest")) {
 				items.add(new Rest(child));
 			} else if(child.getName().equals("chord")) {
-				items.add(new Chord(child, beams));
+				items.add(new Chord(child, beams, clef));
 			}
 		}
+	}
+
+	/**
+	 * Sets an item's clef to this voice's clef, so that chords are always drawn
+	 * for the clef of the voice they are in. Without this a bass chord loaded
+	 * from a file keeps the default treble clef and is drawn far below the
+	 * bass staff.
+	 */
+	private void applyClef(VoiceItem item) {
+		item.setClef(clef);
 	}
 	
 	public Clef getClef() {
 		return clef;
+	}
+
+	/**
+	 * Returns whether this is the voice currently being edited. Inactive voices
+	 * are drawn faded. The model keeps exactly one voice number active in
+	 * every measure.
+	 */
+	public boolean isActive() {
+		return active;
+	}
+
+	public void setActive(boolean active) {
+		this.active = active;
 	}
 	
 	public List<VoiceItem> getItems() {
@@ -129,6 +154,76 @@ public class Voice {
 	public void removeItem(VoiceItem item) {
 		items.remove(item);
 	}
+
+	/**
+	 * Appends all the items of another voice to this one, ignoring cursors.
+	 */
+	public void appendItems(Voice other) {
+		for(VoiceItem item:other.getItems()) {
+			if(!(item instanceof Cursor)) {
+				applyClef(item);
+				items.add(item);
+			}
+		}
+	}
+
+	/**
+	 * Appends a single item to the end of this voice.
+	 */
+	public void appendItem(VoiceItem item) {
+		applyClef(item);
+		items.add(item);
+	}
+
+	/**
+	 * Appends rests so that the total duration of this voice is at least the given
+	 * duration.
+	 */
+	public void fillWithRests(int duration) {
+		int currentDuration = 0;
+		for(VoiceItem item:items) {
+			currentDuration += item.getDurationCount();
+		}
+
+		if(currentDuration < duration) {
+			items.addAll(createRests(duration - currentDuration));
+		}
+	}
+
+	/**
+	 * Inserts an item at a position among the items of this voice, excluding cursors.
+	 */
+	public void insertItemAt(VoiceItem item, int position) {
+		int index = 0;
+		int count = 0;
+		while(index < items.size() && count < position) {
+			if(!(items.get(index) instanceof Cursor)) {
+				count++;
+			}
+			index++;
+		}
+
+		// Insert after any cursor at the insertion point.
+		while(index < items.size() && items.get(index) instanceof Cursor) {
+			index++;
+		}
+
+		applyClef(item);
+		items.add(index, item);
+	}
+
+	/**
+	 * Moves an item to a new position among the items of this voice, excluding cursors.
+	 * The items in between are shifted to fill the gap.
+	 */
+	public void moveItem(VoiceItem item, int position) {
+		if(!items.contains(item)) {
+			throw new IllegalArgumentException("Item not in voice: " + item);
+		}
+
+		items.remove(item);
+		insertItemAt(item, position);
+	}
 	
 	/**
 	 * Removes an item within this voice and replaces it with another.
@@ -136,6 +231,7 @@ public class Voice {
 	public void replaceItem(VoiceItem oldItem, VoiceItem newItem) {
 		int index = items.indexOf(oldItem);
 		if(index >= 0) {
+			applyClef(newItem);
 			items.remove(index);
 			items.add(index, newItem);
 		}
@@ -147,6 +243,7 @@ public class Voice {
 	public void insertItemBefore(VoiceItem oldItem, VoiceItem newItem) {
 		int index = items.indexOf(oldItem);
 		if(index >= 0) {
+			applyClef(newItem);
 			items.add(index, newItem);
 		}
 	}
@@ -156,6 +253,7 @@ public class Voice {
 	 * extra rests as necessary.
 	 */
 	public void insertItem(VoiceItem newItem, int startTime) {
+		applyClef(newItem);
 		Set<Beam> removedBeams = new HashSet<>();
 		
 		int i = 0;
@@ -253,39 +351,125 @@ public class Voice {
 	}
 	
 	/**
-	 * Beam any note below a quarter note aligned to boundaries of the beam duration.
+	 * Adjusts the total duration of this voice to the given duration, by
+	 * shortening or removing items at the end if it is too long, or by adding
+	 * rests at the end if it is too short. Used when a measure's time
+	 * signature changes, so that its voices fit the new meter. A chord that
+	 * cannot be shortened to the remaining duration is removed instead.
+	 * Cursors are kept. The caller should re-run auto-beaming afterwards.
+	 */
+	public void setTotalDuration(int duration) {
+		int currentDuration = 0;
+		for(VoiceItem item:items) {
+			currentDuration += item.getDurationCount();
+		}
+
+		if(currentDuration < duration) {
+			fillWithRests(duration);
+			return;
+		}
+		if(currentDuration == duration) {
+			return;
+		}
+
+		int time = 0;
+		boolean truncated = false;
+		for(VoiceItem item:new ArrayList<>(items)) {
+			if(item instanceof Cursor) {
+				continue;
+			}
+
+			int itemDuration = item.getDurationCount();
+
+			if(truncated || time >= duration) {
+				removeItem(item);
+			} else if(time + itemDuration > duration) {
+				int remaining = duration - time;
+				try {
+					Duration newDuration = new Duration(remaining);
+					if(item instanceof Chord) {
+						((Chord) item).setDuration(newDuration);
+						item.getNotes().forEach(note -> note.setDuration(newDuration));
+					} else if(item instanceof Rest) {
+						((Rest) item).setDuration(newDuration);
+					} else {
+						removeItem(item);
+						truncated = true;
+					}
+				} catch(IllegalArgumentException e) {
+					// The remaining duration is not a single note value.
+					removeItem(item);
+					truncated = true;
+				}
+				time = duration;
+			} else {
+				time += itemDuration;
+			}
+		}
+
+		if(truncated) {
+			fillWithRests(duration);
+		}
+	}
+
+	/**
+	 * Beams notes below a quarter note in groups that fit the time signature:
+	 * a group never starts in a different beat from the previous note, and a
+	 * note that would cross a beat boundary starts a new group. Beat length
+	 * is the given beam duration, which the measure takes from its time
+	 * signature (see TimeSig.getBeamDurationCount).
 	 */
 	public void autoBeam(int beamDuration) {
 		List<Chord> beamedChords = new ArrayList<>();
+		int groupStartTime = 0;
 		
 		int time = 0;
 		
 		for(VoiceItem item:getItems()) {
+			int itemDuration = item.getDurationCount();
+
 			if(item instanceof Chord) {
 				Chord chord = (Chord) item;
 				
 				chord.setBeam(null);
 				
-				if(item.getDurationCount() < Duration.WHOLEDURATIONCOUNT / 4) {
-					beamedChords.add(chord);
-					
-					if(time / beamDuration != (time + item.getDurationCount()) / beamDuration) {
+				if(itemDuration < Duration.WHOLEDURATIONCOUNT / 4) {
+					if(!beamedChords.isEmpty() && startsNewBeamGroup(time, itemDuration, groupStartTime, beamDuration)) {
 						addBeam(beamedChords);
 						beamedChords.clear();
 					}
-					
-					time += item.getDurationCount();
+					if(beamedChords.isEmpty()) {
+						groupStartTime = time;
+					}
+
+					beamedChords.add(chord);
 				} else {
 					addBeam(beamedChords);
-					beamedChords.clear();	
+					beamedChords.clear();
 				}
 			} else if(item.includeInLayout()) {
 				addBeam(beamedChords);
 				beamedChords.clear();
 			}
+
+			time += itemDuration;
 		}
 			
 		addBeam(beamedChords);
+	}
+
+	/**
+	 * Returns whether a note starting at the given time should start a new
+	 * beam group, because it is in a later beat than the group started in,
+	 * or because it would cross a beat boundary.
+	 */
+	private static boolean startsNewBeamGroup(int time, int itemDuration, int groupStartTime, int beamDuration) {
+		if(beamDuration <= 0) {
+			return false;
+		}
+
+		int beat = time / beamDuration;
+		return beat != groupStartTime / beamDuration || (time + itemDuration - 1) / beamDuration != beat;
 	}
 	
 	/**

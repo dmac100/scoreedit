@@ -3,8 +3,10 @@ package score;
 import static util.XmlUtil.addElement;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.eclipse.swt.graphics.GC;
@@ -22,6 +24,7 @@ public class Measure {
 	private List<Voice> voices;
 	private TimeSig timeSig;
 	private KeySig keySig;
+	private final Barline barline = new Barline(this);
 
 	public Measure() {
 		this(new ArrayList<>(), new TimeSig(4, 4), new KeySig(0));
@@ -50,8 +53,17 @@ public class Measure {
 		
 		timeSig.draw(canvas, startX + keySigWidth, startY, previousMeasure);
 		
-		// Find position of each item for each voice.
-		new ItemLayout(keySig, voices, extraWidth).getVoiceItems().forEach((voice, items) -> {
+		// Find position of each item for each voice. Inactive voices are drawn
+		// faded, first, so that the active voice is drawn on top of them.
+		List<Map.Entry<Voice, List<VoiceItem>>> voiceItems = new ArrayList<>(new ItemLayout(keySig, voices, extraWidth).getVoiceItems().entrySet());
+		voiceItems.sort(Comparator.comparing(entry -> entry.getKey().isActive()));
+
+		voiceItems.forEach(entry -> {
+			Voice voice = entry.getKey();
+			List<VoiceItem> items = entry.getValue();
+
+			canvas.setFaded(!voice.isActive());
+
 			List<Beam> beams = getBeams(items);
 			
 			beams.forEach(beam -> beam.clearStems());
@@ -76,6 +88,8 @@ public class Measure {
 				beam.draw(canvas);
 			}
 		});
+
+		canvas.setFaded(false);
 	}
 	
 	/**
@@ -129,6 +143,13 @@ public class Measure {
 		return items;
 	}
 	
+	/**
+	 * Returns the barline drawn at the end of this measure.
+	 */
+	public Barline getBarline() {
+		return barline;
+	}
+
 	public TimeSig getTimeSig() {
 		return timeSig;
 	}
@@ -150,7 +171,7 @@ public class Measure {
 	 */
 	public void autoBeam() {
 		for(Voice voice:voices) {
-			voice.autoBeam(Duration.WHOLEDURATIONCOUNT / timeSig.getLowerCount());
+			voice.autoBeam(timeSig.getBeamDurationCount());
 		}
 	}
 	
